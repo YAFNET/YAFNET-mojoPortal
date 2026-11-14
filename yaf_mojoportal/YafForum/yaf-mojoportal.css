@@ -1,0 +1,16 @@
+/*
+  YAF.NET (Bootstrap 5) inside a mojoPortal skin with Bootstrap 3 (e.g. "framework").
+  Bootstrap 3 hides ".fade" and shows it with ".in", Bootstrap 5 shows it with ".show" - without these
+  rules the tab panes, modals etc. of the forum stay transparent. (Bootstrap 3 never combines ".fade" and ".show".)
+*/
+.fade.show {
+    opacity: 1;
+}
+
+.modal.fade.show .modal-dialog {
+    transform: none;
+}
+
+.modal-backdrop.fade.show {
+    opacity: .5;
+}

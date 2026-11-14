@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    YAF.NET 3.2.x for mojoPortal.
+
+    The assembly name MUST start with "YAF" - YAF only scans "YAF*.dll" for services
+    ([ExportService]) and Autofac modules.
+
+    Paths (override on the command line, e.g. msbuild /p:MojoPortalWebDir=D:\sites\mojo\):
+      YafWebDir         the built YAF.NET 3.2.x web project - contains bin\YAF*.dll
+                        (default: ..\yafsrc\YetAnotherForum.NET\, the YAFNET submodule, see init-yafsrc.ps1)
+      MojoPortalWebDir  the mojoPortal web root (contains bin\mojoPortal.Web.dll)
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>YAF.MojoPortal.Module</AssemblyName>
+    <RootNamespace>YAF.MojoPortal</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <YafWebDir Condition="'$(YafWebDir)' == ''">$(MSBuildThisFileDirectory)..\yafsrc\YetAnotherForum.NET\</YafWebDir>
+    <MojoPortalWebDir Condition="'$(MojoPortalWebDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\mojoportal\Web\</MojoPortalWebDir>
+    <YafBin>$(YafWebDir)bin\</YafBin>
+    <MojoBin>$(MojoPortalWebDir)bin\</MojoBin>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <!-- YAF.NET 3.2.x (deployed by deploy\Deploy-YafMojoPortal.ps1, never copied from here) -->
+  <ItemGroup>
+    <Reference Include="YAF.Types"><HintPath>$(YafBin)YAF.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YAF.Configuration"><HintPath>$(YafBin)YAF.Configuration.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YAF.Core"><HintPath>$(YafBin)YAF.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YAF.Web"><HintPath>$(YafBin)YAF.Web.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ServiceStack.OrmLite"><HintPath>$(YafBin)ServiceStack.OrmLite.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Autofac"><HintPath>$(YafBin)Autofac.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces"><HintPath>$(YafBin)Microsoft.Bcl.AsyncInterfaces.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.AspNet.Identity.Core"><HintPath>$(YafBin)Microsoft.AspNet.Identity.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Owin"><HintPath>$(YafBin)Microsoft.Owin.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Owin.Security"><HintPath>$(YafBin)Microsoft.Owin.Security.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Owin"><HintPath>$(YafBin)Owin.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Web.Http"><HintPath>$(YafBin)System.Web.Http.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Web.Http.WebHost"><HintPath>$(YafBin)System.Web.Http.WebHost.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Net.Http.Formatting"><HintPath>$(YafBin)System.Net.Http.Formatting.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- mojoPortal (already in the site) -->
+  <ItemGroup>
+    <Reference Include="mojoPortal.Web"><HintPath>$(MojoBin)mojoPortal.Web.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="mojoPortal.Business"><HintPath>$(MojoBin)mojoPortal.Business.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="mojoPortal.Business.WebHelpers"><HintPath>$(MojoBin)mojoPortal.Business.WebHelpers.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="mojoPortal.Core"><HintPath>$(MojoBin)mojoPortal.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="mojoPortal.Web.Framework"><HintPath>$(MojoBin)mojoPortal.Web.Framework.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="mojoPortal.Web.Controls"><HintPath>$(MojoBin)mojoPortal.Web.Controls.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Web.Infrastructure"><HintPath>$(MojoBin)Microsoft.Web.Infrastructure.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="log4net"><HintPath>$(MojoBin)log4net.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="deploy\**" />
+    <None Include="deploy\**" />
+    <Content Include="YafForum\**" />
+    <Content Include="yaf\web.config" />
+    <Content Include="App_GlobalResources\**" />
+    <Content Include="Setup\**" />
+  </ItemGroup>
+
+</Project>

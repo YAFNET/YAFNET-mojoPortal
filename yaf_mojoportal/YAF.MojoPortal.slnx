@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="../README.md" />
+    <File Path="../init-yafsrc.ps1" />
+    <File Path="deploy/Deploy-YafMojoPortal.ps1" />
+  </Folder>
+  <Project Path="YAF.MojoPortal.Module.csproj" />
+</Solution>
