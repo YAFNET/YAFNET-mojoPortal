@@ -30,6 +30,11 @@
     <MojoBin>$(MojoPortalWebDir)bin\</MojoBin>
   </PropertyGroup>
 
+  <!-- the version of the module is the YAF.NET version (like the DNN module) -->
+  <ItemGroup>
+    <Compile Include="$(YafWebDir)..\GlobalAssemblyInfo.cs" Link="Properties\GlobalAssemblyInfo.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Reference Include="System.Configuration" />
     <Reference Include="System.Web" />

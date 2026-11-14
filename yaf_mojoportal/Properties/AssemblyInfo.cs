@@ -38,9 +38,7 @@ using YAF.MojoPortal.Components.Web;
 [assembly: ComVisible(false)]
 [assembly: Guid("7c1d2f40-8a3e-4c55-9d0e-2a6f0f4b9e11")]
 
-[assembly: AssemblyVersion("3.2.18.0")]
-[assembly: AssemblyFileVersion("3.2.18.0")]
-[assembly: AssemblyInformationalVersion("3.2.18")]
+// the version is the YAF.NET version (yafsrc\GlobalAssemblyInfo.cs, linked in the project)
 
 // wires up the YAF services before mojoPortal's Application_Start runs
 [assembly: PreApplicationStartMethod(typeof(YafPreApplicationStart), nameof(YafPreApplicationStart.Start))]

@@ -19,8 +19,9 @@
     The mojoPortal web root (the folder with Web.config and bin).
 
 .PARAMETER ConnectionString
-    The connection string of the forum database. Default: the MSSQLConnectionString of mojoPortal
-    (the forum tables, prefix "yaf_", are created in the mojoPortal database).
+    The connection string of the forum database. Default: the connection string of mojoPortal for the database
+    of the package (MSSQLConnectionString, MySqlConnectionString, PostgreSQLConnectionString - the forum tables,
+    prefix "yaf_", are created in the mojoPortal database), for SQLite an own database file App_Data\yaf.db.
 
 .PARAMETER PackageDir
     The extracted package (default: the folder of this script).
@@ -48,6 +49,10 @@ $webConfigPath = Join-Path $MojoPortalWebDir 'Web.config'
 
 if (-not (Test-Path (Join-Path $mojoBin 'mojoPortal.Web.dll'))) { throw "No mojoPortal site found in $MojoPortalWebDir" }
 if (-not (Test-Path (Join-Path $packageBin 'YAF.MojoPortal.Module.dll'))) { throw "No YAF.NET for mojoPortal package found in $PackageDir" }
+
+$package = Get-Content (Join-Path $PackageDir 'package.json') -Raw | ConvertFrom-Json
+
+Write-Host "YAF.NET $($package.version) for mojoPortal ($($package.databaseName))" -ForegroundColor Cyan
 
 function Get-AssemblyVersion([string] $path) {
     try { return [Reflection.AssemblyName]::GetAssemblyName($path).Version } catch { return $null }
@@ -95,6 +100,20 @@ Get-ChildItem $packageBin -Filter *.dll | ForEach-Object {
 
         Write-Verbose "  $($_.Name) $sourceVersion"
     }
+}
+
+# the native libraries of a database client in sub folders (e.g. x86\ and x64\SQLite.Interop.dll of
+# System.Data.SQLite) - only together with the assembly of the package
+Get-ChildItem $packageBin -Directory | ForEach-Object {
+    $owner = if ((Get-ChildItem $_.FullName -Recurse -Filter 'SQLite.Interop.dll')) { 'System.Data.SQLite.dll' } else { $null }
+
+    if ($owner -and (Get-AssemblyVersion (Join-Path $mojoBin $owner)) -ne (Get-AssemblyVersion (Join-Path $packageBin $owner))) {
+        Write-Warning "  bin\$($_.Name): the site has another $owner, the native libraries are not copied"
+        return
+    }
+
+    robocopy $_.FullName (Join-Path $mojoBin $_.Name) /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copying bin\$($_.Name) failed (robocopy $LASTEXITCODE)" }
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -204,19 +223,42 @@ $yafConnection = $connectionStrings.SelectSingleNode("add[@name='yafnet']")
 
 if (-not $yafConnection) {
     if (-not $ConnectionString) {
-        $mojoConnection = $null
-        if ($userConfig) { $mojoConnection = $userConfig.SelectSingleNode("//add[@key='MSSQLConnectionString']") }
-        if (-not $mojoConnection) { $mojoConnection = $appSettings.SelectSingleNode("add[@key='MSSQLConnectionString']") }
-        if (-not $mojoConnection) { throw 'No MSSQLConnectionString found in mojoPortal, use -ConnectionString' }
-        $ConnectionString = $mojoConnection.GetAttribute('value')
+        if ($package.mojoConnectionStringKey) {
+            # the database of mojoPortal
+            $key = $package.mojoConnectionStringKey
+            $mojoConnection = $null
+            if ($userConfig) { $mojoConnection = $userConfig.SelectSingleNode("//add[@key='$key']") }
+            if (-not $mojoConnection) { $mojoConnection = $appSettings.SelectSingleNode("add[@key='$key']") }
+            if (-not $mojoConnection) { throw "No $key found in mojoPortal, use -ConnectionString" }
+            $ConnectionString = $mojoConnection.GetAttribute('value')
+        } else {
+            $ConnectionString = $package.defaultConnectionString
+        }
+
+        # MySQL: the forum needs the 4 byte UTF-8 (utf8mb4, e.g. emojis in posts - the YAF tables are utf8mb4),
+        # the connection string of mojoPortal uses "Charset=utf8" (3 bytes)
+        if ($package.database -eq 'mysql') {
+            if ($ConnectionString -match '(?i)\bchar\s*set\s*=') {
+                $ConnectionString = $ConnectionString -replace '(?i)\b(char\s*set)\s*=\s*[^;]*', 'CharSet=utf8mb4'
+            } else {
+                $ConnectionString = "$($ConnectionString.TrimEnd(';'));CharSet=utf8mb4;"
+            }
+        }
     }
 
     $yafConnection = $xml.CreateElement('add')
     $yafConnection.SetAttribute('name', 'yafnet')
     $yafConnection.SetAttribute('connectionString', $ConnectionString)
-    $yafConnection.SetAttribute('providerName', 'System.Data.SqlClient')
+    $yafConnection.SetAttribute('providerName', $package.providerName)
     Add-Child $connectionStrings $yafConnection
-    Write-Host '  connection string yafnet added'
+    Write-Host "  connection string yafnet added ($($package.providerName))"
+} elseif ($yafConnection.GetAttribute('providerName') -ne $package.providerName) {
+    Write-Warning "  the connection string yafnet uses $($yafConnection.GetAttribute('providerName')), the package is for $($package.providerName) - the connection string is not changed"
+}
+
+# the database file of SQLite (|DataDirectory| is App_Data)
+if ($yafConnection.GetAttribute('connectionString') -like '*|DataDirectory|*') {
+    New-Item -ItemType Directory -Force -Path (Join-Path $MojoPortalWebDir 'App_Data') | Out-Null
 }
 
 # binding redirects: to the version that is in the bin folder now
@@ -287,7 +329,7 @@ Write-Host ''
 Write-Host 'Done.' -ForegroundColor Green
 Write-Host "Next: open <site>/Setup/Default.aspx once (registers the 'YAF.NET Forum' feature), add the feature to a page"
 Write-Host 'and open that page as a mojoPortal administrator - the forum database is created on that first visit.'
-Write-Host "Make sure the application pool can write to $forumDir\uploads."
+Write-Host "Make sure the application pool can write to $forumDir\uploads$(if ($package.database -eq 'sqlite') { " and $MojoPortalWebDir\App_Data" })."
 
 # robocopy leaves non-zero (success) exit codes behind
 exit 0

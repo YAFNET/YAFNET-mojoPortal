@@ -1,0 +1,91 @@
+name: Release
+
+# Creates the installation package (YAF-mojoPortal-v<version>.zip) and a GitHub release for it, when the
+# YAF.NET version (AssemblyVersion of the YAFNET submodule) is newer than the latest release.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # the mojoPortal release the module is built against (only its bin folder is used)
+  MOJOPORTAL_VERSION: '4.0.0'
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Create yafsrc junction
+        shell: pwsh
+        run: ./init-yafsrc.ps1
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./.github/scripts/Get-ReleaseInfo.ps1
+
+      - name: Setup MSBuild
+        if: steps.version.outputs.release == 'true'
+        uses: microsoft/setup-msbuild@v3
+        with:
+          vs-version: '18'
+
+      - name: Download the mojoPortal assemblies
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $zip = "mojoportal-mssql-$env:MOJOPORTAL_VERSION.zip"
+          gh release download "v$env:MOJOPORTAL_VERSION" -R i7media/mojoportal -p $zip -D $env:RUNNER_TEMP --clobber
+
+          # only the bin folder is needed
+          $target = Join-Path $env:RUNNER_TEMP 'mojoportal'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead((Join-Path $env:RUNNER_TEMP $zip))
+          try {
+            $archive.Entries | Where-Object { $_.FullName -like 'bin/*.dll' } | ForEach-Object {
+              $file = Join-Path $target $_.FullName
+              New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($_, $file, $true)
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+          "MOJOPORTAL_WEB_DIR=$target" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build the package
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        run: ./yaf_mojoportal/deploy/Build-Package.ps1 -BuildYaf -MojoPortalWebDir $env:MOJOPORTAL_WEB_DIR
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ steps.version.outputs.title }}
+          NOTES_FILE: ${{ steps.version.outputs.notesFile }}
+        run: |
+          $assets = Get-ChildItem -Path "yaf_mojoportal/bin/package/*.zip" | ForEach-Object { $_.FullName }
+          if (-not $assets) {
+            throw "No release assets found in yaf_mojoportal/bin/package/"
+          }
+          gh release create $env:TAG @assets --title $env:TITLE --notes-file $env:NOTES_FILE --target $env:GITHUB_SHA

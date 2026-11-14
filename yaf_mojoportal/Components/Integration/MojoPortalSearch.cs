@@ -141,7 +141,7 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
 
         var condition = string.Join(
             " OR ",
-            words.Select(word => $"{topicColumn} LIKE {expression.AddParam($"%{EscapeLike(word)}%").ParameterName}"));
+            words.Select(word => Like(topicColumn, expression.AddParam(ContainsPattern(word)).ParameterName)));
 
         expression.UnsafeAnd($"({condition})");
 
@@ -228,13 +228,29 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
     }
 
     /// <summary>
-    /// Escapes the LIKE wildcards in the search text.
+    /// The LIKE pattern "contains the text" (lower case, the wildcards of the text escaped with "!").
     /// </summary>
     /// <param name="text">The text.</param>
-    /// <returns>The escaped text.</returns>
-    private static string EscapeLike(string text)
+    /// <returns>The pattern.</returns>
+    private static string ContainsPattern(string text)
     {
-        return text.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+        // "[" is a wildcard in SQL Server only, escaping it is fine for the other databases
+        var escaped = text.ToLowerInvariant().Replace("!", "!!").Replace("%", "!%").Replace("_", "!_")
+            .Replace("[", "![");
+
+        return $"%{escaped}%";
+    }
+
+    /// <summary>
+    /// A case insensitive LIKE condition that works with all YAF databases (SQL Server, MySQL, PostgreSQL, SQLite):
+    /// standard SQL ESCAPE, LOWER (the LIKE of PostgreSQL is case sensitive).
+    /// </summary>
+    /// <param name="column">The (quoted) column.</param>
+    /// <param name="parameter">The parameter with the <see cref="ContainsPattern"/>.</param>
+    /// <returns>The condition.</returns>
+    private static string Like(string column, string parameter)
+    {
+        return $"LOWER({column}) LIKE {parameter} ESCAPE '!'";
     }
 
     /// <summary>
@@ -371,30 +387,30 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
 
         foreach (var term in terms)
         {
-            var parameter = expression.AddParam($"%{EscapeLike(term.Text)}%").ParameterName;
+            var parameter = expression.AddParam(ContainsPattern(term.Text)).ParameterName;
 
             string condition;
 
             switch (term.Field.ToLowerInvariant())
             {
                 case "topic":
-                    condition = $"{topicColumn} LIKE {parameter}";
+                    condition = Like(topicColumn, parameter);
                     words.Add(term.Text);
                     break;
                 case "author":
-                    condition = $"{userNameColumn} LIKE {parameter}";
+                    condition = Like(userNameColumn, parameter);
                     break;
                 case "authordisplay":
-                    condition = $"({displayNameColumn} LIKE {parameter} OR {userNameColumn} LIKE {parameter})";
+                    condition = $"({Like(displayNameColumn, parameter)} OR {Like(userNameColumn, parameter)})";
                     break;
                 case "topictags":
                     condition =
                         $"{topicIdColumn} IN (SELECT {dialect.Column<TopicTag>(tt => tt.TopicID, true)} FROM {dialect.Table<TopicTag>()} " +
                         $"JOIN {dialect.Table<Tag>()} ON {dialect.Column<Tag>(tg => tg.ID, true)} = {dialect.Column<TopicTag>(tt => tt.TagID, true)} " +
-                        $"WHERE {dialect.Column<Tag>(tg => tg.TagName, true)} LIKE {parameter})";
+                        $"WHERE {Like(dialect.Column<Tag>(tg => tg.TagName, true), parameter)})";
                     break;
                 default:
-                    condition = $"({messageColumn} LIKE {parameter} OR {topicColumn} LIKE {parameter})";
+                    condition = $"({Like(messageColumn, parameter)} OR {Like(topicColumn, parameter)})";
                     words.Add(term.Text);
                     break;
             }

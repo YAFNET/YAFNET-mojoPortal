@@ -1,9 +1,11 @@
-# YAF.NET {version} for mojoPortal - Installation
+# YAF.NET {version} for mojoPortal ({database}) - Installation
 
 Adds the **YAF.NET Forum** feature to mojoPortal: put it on a page and the forum runs inside that page,
 with the mojoPortal login, users and roles.
 
-Requirements: mojoPortal 4.x (.NET Framework 4.8.1) with SQL Server.
+Requirements: mojoPortal 4.x (.NET Framework 4.8.1). This package is for **{database}** - use it with the
+mojoPortal edition for {database} (`mojoportal-{db}-<version>.zip`), there is a YAF.NET package for each
+mojoPortal edition (mssql, mysql, pgsql, sqlite).
 
 The package:
 
@@ -12,6 +14,7 @@ The package:
 | `Install-YafMojoPortal.ps1` | installs the package into a site |
 | `files\` | the files for the web root of the site |
 | `web.config-changes.xml` | the Web.config changes (for a manual installation) |
+| `package.json` | version and database of the package (used by the install script) |
 
 ## Installation with the script
 
@@ -22,8 +25,17 @@ Extract the zip and run in PowerShell (on the server, as a user that can write t
 ```
 
 The script copies the files, keeps the assemblies mojoPortal already has, and updates the `Web.config`
-(a backup `Web.config.<date>.bak` is made). The forum tables (prefix `yaf_`) go into the mojoPortal database;
-for another database use `-ConnectionString "..."`.
+(a backup `Web.config.<date>.bak` is made).
+
+The forum database:
+
+* **SQL Server, MySQL, PostgreSQL**: the forum tables (prefix `yaf_`) go into the mojoPortal database (the
+  connection string of mojoPortal is used). For MySQL the forum connection uses `CharSet=utf8mb4` (4 byte UTF-8,
+  e.g. emojis in posts) instead of the `Charset=utf8` of mojoPortal - set it too for a manual installation.
+* **SQLite**: the forum gets its own database file `App_Data\yaf.db` (mojoPortal uses another SQLite library
+  for its database, both should not write the same file).
+
+For another database use `-ConnectionString "..."`.
 
 Continue with **After the installation**.
 
@@ -31,8 +43,8 @@ Continue with **After the installation**.
 
 1. Copy the content of `files\` into the web root of the site, **but not the assemblies in `files\bin\` that
    already exist in the `bin` folder of the site** - mojoPortal keeps its own versions. Always copy the
-   `YAF*.dll` files.
-2. Create the folder `yaf\uploads`.
+   `YAF*.dll` files (and the sub folders of `files\bin\`, if any).
+2. Create the folder `yaf\uploads` (for SQLite also `App_Data`).
 3. Merge the settings of `web.config-changes.xml` into the `Web.config` of the site (app settings,
    connection string, binding redirects - see the comments in the file).
 
@@ -43,7 +55,8 @@ Continue with **After the installation**.
 2. Add the **YAF.NET Forum** feature to a page and open the page **as a mojoPortal administrator**: the
    forum database and the board are created on that first visit, the administrator becomes the forum
    host admin.
-3. The application pool needs write access to `yaf\uploads` (attachments, albums, avatars).
+3. The application pool needs write access to `yaf\uploads` (attachments, albums, avatars), for SQLite also
+   to `App_Data` (the database file).
 
 ## Update
 
@@ -68,6 +81,6 @@ automatically on the next visit.
 
 Remove the feature from the pages, delete `yaf\`, `YafForum\`, `Setup\applications\yafnet\`,
 `App_GlobalResources\YafForumResources.resx` and `bin\YAF*.dll`, and restore the `Web.config` from the backup.
-The forum tables (`yaf_*`, `AspNet*`) stay in the database.
+The forum tables (`yaf_*`, also the login accounts `yaf_AspNet*`) stay in the database (with SQLite: `App_Data\yaf.db`).
 
 More information: https://github.com/YAFNET/YAFNET-mojoPortal

@@ -8,12 +8,22 @@ with the mojoPortal login, users and roles.
 
 * YAF.NET **3.2.18** (the .NET Framework version, `netfx` branch)
 * mojoPortal **4.x** (.NET Framework 4.8.1)
-* SQL Server (the forum tables, prefix `yaf_`, go into the mojoPortal database by default)
+* all databases of mojoPortal and YAF.NET: SQL Server, MySQL, PostgreSQL, SQLite (the forum tables, prefix `yaf_`,
+  go into the mojoPortal database by default; with SQLite the forum gets its own database file `App_Data\yaf.db`)
 
 ## Installation package
 
-The installation package `YAF-mojoPortal-v<version>.zip` installs the forum into any mojoPortal 4.x site,
-no source code or build tools needed: extract it and run
+There is an installation package for each mojoPortal edition (database) - use the one of your mojoPortal:
+
+| mojoPortal edition | package |
+|--|--|
+| SQL Server (`mojoportal-mssql`) | `YAF-mojoPortal-v<version>-mssql.zip` |
+| MySQL (`mojoportal-mysql`) | `YAF-mojoPortal-v<version>-mysql.zip` |
+| PostgreSQL (`mojoportal-pgsql`) | `YAF-mojoPortal-v<version>-pgsql.zip` |
+| SQLite (`mojoportal-sqlite`) | `YAF-mojoPortal-v<version>-sqlite.zip` |
+
+The packages only differ in the YAF data provider and its database client. No source code or build tools are
+needed: extract the package and run
 
 ```powershell
 .\Install-YafMojoPortal.ps1 -MojoPortalWebDir C:\inetpub\mojoportal
@@ -23,6 +33,12 @@ or copy the files and merge the `Web.config` changes by hand - see the `INSTALL.
 
 mojoPortal has no extension installer like DNN, so the package is a zip with the files for the web root
 (`files\`), the install script and the `Web.config` changes (`web.config-changes.xml`).
+
+The packages are on the [releases](https://github.com/YAFNET/YAFNET-mojoPortal/releases) page. They are built
+by the `Release` GitHub workflow on every push to `master` when the YAF.NET version of the `YAFNET` submodule
+(`yafsrc\GlobalAssemblyInfo.cs`, also the version of the module) is newer than the latest release - so a
+submodule update to a new YAF.NET version creates the next release. The module is built against the
+assemblies of a mojoPortal release (`MOJOPORTAL_VERSION` in `.github/workflows/release.yml`).
 
 ## Getting Started with Development
 
@@ -60,7 +76,9 @@ To build the installation package:
 .\yaf_mojoportal\deploy\Build-Package.ps1 -BuildYaf
 ```
 
-The zip is created in `yaf_mojoportal\bin\package\`. Building the module needs the mojoPortal assemblies:
+The zips (one for each database, `-Database mssql,mysql,pgsql,sqlite` to build only some) are created in
+`yaf_mojoportal\bin\package\`. `Deploy-YafMojoPortal.ps1` takes `-Database` too (default `mssql`).
+Building the module needs the mojoPortal assemblies:
 `-MojoPortalWebDir` can be any mojoPortal 4.x site (only its `bin` folder is used), not the mojoPortal source.
 
 | Script (`yaf_mojoportal\deploy\`) | |
@@ -104,7 +122,7 @@ The module title gets a "Forum Administration" link for editors (YAF checks the 
 * **Login**: mojoPortal does the login, the YAF login, registration and logout are turned off
   (`YAF.AllowLoginAndLogoff=false`). Guests that need to log in are sent to the YAF "custom login redirect url"
   (host settings), which the module sets to the mojoPortal login page (with a return url to the forum page).
-* **Users**: each mojoPortal user gets a YAF login account (`AspNetUsers`, id = mojoPortal user guid) and a
+* **Users**: each mojoPortal user gets a YAF login account (`yaf_AspNetUsers`, id = mojoPortal user guid) and a
   forum user. Name, display name and email follow mojoPortal.
 * **Roles**: mojoPortal `Admins` are forum host admins and members of the YAF `Administrators` group.
   To map a mojoPortal role, create a YAF group with **the same name** as the role - the membership then
@@ -134,4 +152,4 @@ The module title gets a "Forum Administration" link for editors (YAF checks the 
 
 Remove the feature from the pages, delete `~/yaf`, `~/YafForum`, `Setup/applications/yafnet`,
 `App_GlobalResources/YafForumResources.resx` and `bin/YAF*.dll`, and restore `Web.config` from the backup.
-The forum tables (`yaf_*`, `AspNet*`) stay in the database.
+The forum tables (`yaf_*`, also the login accounts `yaf_AspNet*`) stay in the database (with SQLite: `App_Data\yaf.db`).
