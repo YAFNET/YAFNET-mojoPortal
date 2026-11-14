@@ -10,6 +10,20 @@ with the mojoPortal login, users and roles.
 * mojoPortal **4.x** (.NET Framework 4.8.1)
 * SQL Server (the forum tables, prefix `yaf_`, go into the mojoPortal database by default)
 
+## Installation package
+
+The installation package `YAF-mojoPortal-v<version>.zip` installs the forum into any mojoPortal 4.x site,
+no source code or build tools needed: extract it and run
+
+```powershell
+.\Install-YafMojoPortal.ps1 -MojoPortalWebDir C:\inetpub\mojoportal
+```
+
+or copy the files and merge the `Web.config` changes by hand - see the `INSTALL.md` in the package.
+
+mojoPortal has no extension installer like DNN, so the package is a zip with the files for the web root
+(`files\`), the install script and the `Web.config` changes (`web.config-changes.xml`).
+
 ## Getting Started with Development
 
 This project is dependent upon the parent solution, YAFNET (like the
@@ -40,9 +54,24 @@ YAFNET-mojoPortal\
 To later update to a newer commit of the YAFNET netfx branch, run `git submodule update --remote YAFNET`
 (the `yafsrc` junction does not need to be recreated) and deploy again with `-BuildYaf`.
 
+To build the installation package:
+
+```powershell
+.\yaf_mojoportal\deploy\Build-Package.ps1 -BuildYaf
+```
+
+The zip is created in `yaf_mojoportal\bin\package\`. Building the module needs the mojoPortal assemblies:
+`-MojoPortalWebDir` can be any mojoPortal 4.x site (only its `bin` folder is used), not the mojoPortal source.
+
+| Script (`yaf_mojoportal\deploy\`) | |
+|--------|--|
+| `Build-Package.ps1` | builds YAF.NET (`-BuildYaf`) and the module, creates the package folder and the zip |
+| `Install-YafMojoPortal.ps1` | installs a package into a site (part of the package) |
+| `Deploy-YafMojoPortal.ps1` | development: `Build-Package.ps1` + `Install-YafMojoPortal.ps1` in one step |
+
 ## Install into mojoPortal
 
-1. Run the deploy script (see above).
+1. Run the install script of the package or the deploy script (see above).
 2. Open `/Setup/Default.aspx` of the site once - mojoPortal registers the feature
    ("Configuring YAF.NET Forum").
 3. Add the **YAF.NET Forum** feature to a page and open the page **as a mojoPortal administrator**:
@@ -50,7 +79,7 @@ To later update to a newer commit of the YAFNET netfx branch, run `git submodule
    forum host admin.
 4. The application pool needs write access to `~/yaf/uploads` (attachments, albums, avatars).
 
-### What the deploy script changes
+### What the install script changes
 
 | Where | What |
 |-------|------|
