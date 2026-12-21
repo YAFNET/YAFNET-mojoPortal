@@ -19,7 +19,6 @@ global using YAF.Types.Constants;
 global using YAF.Types.Extensions;
 global using YAF.Types.Flags;
 global using YAF.Types.Interfaces;
-global using YAF.Types.Interfaces.Data;
 global using YAF.Types.Interfaces.Identity;
 global using YAF.Types.Models;
 global using YAF.Types.Models.Identity;
