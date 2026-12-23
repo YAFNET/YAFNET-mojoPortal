@@ -11,6 +11,7 @@
          INSTALL.md                  the installation guide (also for a manual installation)
          web.config-changes.xml      the Web.config changes for a manual installation
          package.json                version and database of the package (used by the install script)
+         LICENSE.md, NOTICE*.txt     the license and the notices of the module and of YAF.NET
          files\                      the files for the web root of the site (bin, yaf, YafForum, ...)
 
        The packages only differ in the YAF data provider (YAF.Data.<database> with its database client).
@@ -291,6 +292,14 @@ foreach ($db in $Database) {
 
     # the installer and the documentation
     Copy-Item (Join-Path $PSScriptRoot 'Install-YafMojoPortal.ps1') $packageDir
+
+    # the license and the notices of the module and of YAF.NET
+    $repoDir = Split-Path $projectDir -Parent
+    Copy-Item (Join-Path $repoDir 'LICENSE.md') $packageDir
+    Copy-Item (Join-Path $repoDir 'NOTICE') (Join-Path $packageDir 'NOTICE.txt')
+    $yafNotice = Join-Path (Split-Path $yafSrcPath -Parent) 'NOTICE'
+    if (Test-Path $yafNotice) { Copy-Item $yafNotice (Join-Path $packageDir 'NOTICE-YAF.NET.txt') }
+
     (Get-Content (Join-Path $PSScriptRoot 'INSTALL.md') -Raw).Replace('{version}', $version).Replace('{database}', $info.name).Replace('{db}', $db) |
         Set-Content (Join-Path $packageDir 'INSTALL.md') -Encoding utf8 -NoNewline
 
