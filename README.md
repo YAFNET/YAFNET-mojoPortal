@@ -6,7 +6,7 @@ YAF.NET (aka Yet Another Forum.NET) for [mojoPortal](https://www.mojoportal.com)
 Adds a **YAF.NET Forum** feature to mojoPortal: put it on a page and the forum runs inside that page,
 with the mojoPortal login, users and roles.
 
-* YAF.NET **3.2.21** (the .NET Framework version, `netfx` branch)
+* YAF.NET **3.2.22** (the .NET Framework version, `netfx` branch)
 * mojoPortal **4.x** (.NET Framework 4.8.1)
 * all databases of mojoPortal and YAF.NET: SQL Server, MySQL, PostgreSQL, SQLite (the forum tables, prefix `yaf_`,
   go into the mojoPortal database by default; with SQLite the forum gets its own database file `App_Data\yaf.db`)

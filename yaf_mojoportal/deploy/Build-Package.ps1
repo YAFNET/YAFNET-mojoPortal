@@ -191,8 +191,9 @@ $excluded = @(
     'System.Web.dll',             # part of the framework
     'YAF.UrlRewriter.dll',        # the forum uses the urls of the mojoPortal page
     'YAF.Data.*.dll',             # the data provider of the package is added separately
-    'ServiceStack.OrmLite.SqlServer*.dll', 'ServiceStack.OrmLite.MySql*.dll',
-    'ServiceStack.OrmLite.PostgreSQL*.dll', 'ServiceStack.OrmLite.Sqlite*.dll'
+    'YAF.Orm.*.dll',              # and its database library (YAF.Orm.dll itself is needed)
+    # YAF.NET before 3.2.22, can still be in the output folders of an older build
+    'ServiceStack*.dll', 'MySql.Data.dll', 'SQLite.Interop.dll'
 )
 
 function Test-Excluded([string] $fileName, [string[]] $allowed) {
@@ -225,10 +226,10 @@ foreach ($db in $Database) {
         if ($IncludeSymbols -and $_.Name -like 'YAF*' -and (Test-Path $pdb)) { Copy-Item $pdb $binDir }
     }
 
-    # the data provider with its database client (and the native libraries in sub folders, e.g. x86\, x64\);
+    # the data provider with its database client (and the native libraries in sub folders, e.g. runtimes\);
     # the assemblies the forum has already are not replaced
     $providerDir = Get-ProviderDir $info.project
-    $ownProvider = @("$($info.project).dll", "ServiceStack.OrmLite.$($info.project.Substring('YAF.Data.'.Length))*.dll")
+    $ownProvider = @("$($info.project).dll", "YAF.Orm.$($info.project.Substring('YAF.Data.'.Length)).dll")
 
     # (not the sub folders of the bin folder of the web project, the SQL Server provider)
     $providerFiles = if ($providerDir -eq $yafBin) {

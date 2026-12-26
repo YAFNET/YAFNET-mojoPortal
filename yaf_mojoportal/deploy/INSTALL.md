@@ -43,7 +43,7 @@ Continue with **After the installation**.
 
 1. Copy the content of `files\` into the web root of the site, **but not the assemblies in `files\bin\` that
    already exist in the `bin` folder of the site** - mojoPortal keeps its own versions. Always copy the
-   `YAF*.dll` files (and the sub folders of `files\bin\`, if any).
+   `YAF*.dll` files (for SQLite also `System.Data.SQLite.dll` and the sub folder `files\bin\runtimes\`).
 2. Create the folder `yaf\uploads` (for SQLite also `App_Data`).
 3. Merge the settings of `web.config-changes.xml` into the `Web.config` of the site (app settings,
    connection string, binding redirects - see the comments in the file).
@@ -62,6 +62,10 @@ Continue with **After the installation**.
 
 Install the package of the new version the same way (script or manual). The forum database is upgraded
 automatically on the next visit.
+
+**MySQL**, update from a version before 3.2.22: the forum uses another driver (MySqlConnector). A few options of
+the `yafnet` connection string are different (e.g. `SslMode` instead of `ssl-mode`) and an unknown option is an
+error, see https://mysqlconnector.net/connection-options/.
 
 ## Module settings
 

@@ -24,9 +24,9 @@ namespace YAF.MojoPortal.Components.Integration;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-using ServiceStack.OrmLite;
-
 using YAF.Core.Helpers;
+using YAF.Orm;
+using YAF.Types.Extensions.Data;
 using YAF.Types.Interfaces.Services;
 
 /// <summary>
@@ -129,23 +129,22 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
             return [];
         }
 
-        var expression = OrmLiteConfig.DialectProvider.SqlExpression<Topic>();
+        var dbAccess = this.GetRepository<Topic>().DbAccess;
+        var expression = dbAccess.From<Topic>();
 
         expression.Join<Forum>((t, f) => f.ID == t.ForumID)
             .Where<Topic>(t => t.TopicMovedID == null && (t.Flags & 8) != 8 && Sql.In(t.ForumID, forumIds) && t.ID != excludedTopicId);
 
         var topicColumn = expression.Column<Topic>(t => t.TopicName, true);
 
-        var condition = string.Join(
-            " OR ",
-            words.Select(word => Like(topicColumn, expression.AddParam(ContainsPattern(word)).ParameterName)));
-
-        expression.UnsafeAnd($"({condition})");
+        expression.And(
+            $"({string.Join(" OR ", words.Select((_, index) => Like(topicColumn, $"@pattern{index}")))})",
+            words.Select((word, index) => (Name: $"pattern{index}", Value: (object)ContainsPattern(word)))
+                .ToDictionary(parameter => parameter.Name, parameter => parameter.Value));
 
         expression.OrderByDescending(t => t.LastPosted).Limit(20);
 
-        var topics = this.GetRepository<Topic>().DbAccess.Execute(
-            db => db.Connection.SelectMulti<Topic, Forum>(expression));
+        var topics = dbAccess.Execute(db => db.SelectMulti<Topic, Forum>(expression));
 
         return topics.Select(
             row => new SearchMessage
@@ -355,8 +354,9 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
             return [];
         }
 
-        var dialect = OrmLiteConfig.DialectProvider;
-        var expression = dialect.SqlExpression<Message>();
+        var dbAccess = this.GetRepository<Message>().DbAccess;
+        var dialect = dbAccess.Dialect;
+        var expression = dbAccess.From<Message>();
 
         expression.Join<Topic>((m, t) => t.ID == m.TopicID)
             .Join<Topic, Forum>((t, f) => f.ID == t.ForumID)
@@ -382,10 +382,11 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
 
         var words = new List<string>();
 
+        // the parameter of the condition of a term
+        const string parameter = "@pattern";
+
         foreach (var term in terms)
         {
-            var parameter = expression.AddParam(ContainsPattern(term.Text)).ParameterName;
-
             string condition;
 
             switch (term.Field.ToLowerInvariant())
@@ -402,9 +403,9 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
                     break;
                 case "topictags":
                     condition =
-                        $"{topicIdColumn} IN (SELECT {dialect.Column<TopicTag>(tt => tt.TopicID, true)} FROM {dialect.Table<TopicTag>()} " +
-                        $"JOIN {dialect.Table<Tag>()} ON {dialect.Column<Tag>(tg => tg.ID, true)} = {dialect.Column<TopicTag>(tt => tt.TagID, true)} " +
-                        $"WHERE {Like(dialect.Column<Tag>(tg => tg.TagName, true), parameter)})";
+                        $"{topicIdColumn} IN (SELECT {dialect.QuoteColumn<TopicTag>(tt => tt.TopicID, true)} FROM {dialect.QuoteTable<TopicTag>()} " +
+                        $"JOIN {dialect.QuoteTable<Tag>()} ON {dialect.QuoteColumn<Tag>(tg => tg.ID, true)} = {dialect.QuoteColumn<TopicTag>(tt => tt.TagID, true)} " +
+                        $"WHERE {Like(dialect.QuoteColumn<Tag>(tg => tg.TagName, true), parameter)})";
                     break;
                 default:
                     condition = $"({Like(messageColumn, parameter)} OR {Like(topicColumn, parameter)})";
@@ -412,12 +413,10 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
                     break;
             }
 
-            expression.UnsafeAnd(condition);
+            expression.And(condition, new { pattern = ContainsPattern(term.Text) });
         }
 
-        var dbAccess = this.GetRepository<Message>().DbAccess;
-
-        totalHits = dbAccess.Execute(db => (int)db.Connection.Count(expression));
+        totalHits = dbAccess.Execute(db => db.RowCount(expression)).ToType<int>();
 
         if (totalHits == 0)
         {
@@ -426,8 +425,7 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
 
         expression.OrderByDescending(m => m.Posted).Limit(pageIndex * pageSize, pageSize);
 
-        var rows = dbAccess.Execute(
-            db => db.Connection.SelectMulti<Message, Topic, Forum, User>(expression));
+        var rows = dbAccess.Execute(db => db.SelectMulti<Message, Topic, Forum, User>(expression));
 
         return rows.Select(row => this.MapResult(row.Item1, row.Item2, row.Item3, row.Item4, words)).ToList();
     }

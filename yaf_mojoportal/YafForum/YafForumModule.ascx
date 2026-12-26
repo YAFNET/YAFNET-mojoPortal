@@ -1,5 +1,5 @@
 <%@ Control Language="C#" AutoEventWireup="false" CodeBehind="YafForumModule.ascx.cs" Inherits="YAF.MojoPortal.YafForumModule" %>
-<link rel="stylesheet" href="<%= this.ResolveUrl("~/YafForum/yaf-mojoportal.css") %>?v=3.2.21" />
+<link rel="stylesheet" href="<%= this.ResolveUrl("~/YafForum/yaf-mojoportal.css") %>?v=3.2.22" />
 <script>
 	// YAF.NET uses Bootstrap 5, the mojoPortal skin may use Bootstrap 3 with jQuery plugins (e.g. SmartMenus):
 	// Bootstrap 5 must not replace the jQuery plugins of the skin ($.fn.dropdown, $.fn.modal...).

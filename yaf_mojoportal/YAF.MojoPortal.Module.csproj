@@ -48,7 +48,7 @@
     <Reference Include="YAF.Configuration"><HintPath>$(YafBin)YAF.Configuration.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="YAF.Core"><HintPath>$(YafBin)YAF.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="YAF.Web"><HintPath>$(YafBin)YAF.Web.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="ServiceStack.OrmLite"><HintPath>$(YafBin)ServiceStack.OrmLite.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YAF.Orm"><HintPath>$(YafBin)YAF.Orm.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Autofac"><HintPath>$(YafBin)Autofac.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Microsoft.Bcl.AsyncInterfaces"><HintPath>$(YafBin)Microsoft.Bcl.AsyncInterfaces.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Microsoft.AspNet.Identity.Core"><HintPath>$(YafBin)Microsoft.AspNet.Identity.Core.dll</HintPath><Private>false</Private></Reference>

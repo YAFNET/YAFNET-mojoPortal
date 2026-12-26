@@ -79,7 +79,8 @@ Get-ChildItem $packageBin -Filter *.dll | ForEach-Object {
     $sourceVersion = Get-AssemblyVersion $_.FullName
     $copy = $true
 
-    if ((Test-Path $target) -and $_.Name -notlike 'YAF*') {
+    # (System.Data.SQLite is only used by the forum, mojoPortal has Mono.Data.Sqlite: an update replaces it)
+    if ((Test-Path $target) -and $_.Name -notlike 'YAF*' -and $_.Name -ne 'System.Data.SQLite.dll') {
         # an assembly of mojoPortal is never replaced (an update of mojoPortal would bring its version back):
         # the binding redirect points the YAF references to the version of mojoPortal
         $copy = $false
@@ -102,10 +103,10 @@ Get-ChildItem $packageBin -Filter *.dll | ForEach-Object {
     }
 }
 
-# the native libraries of a database client in sub folders (e.g. x86\ and x64\SQLite.Interop.dll of
+# the native libraries of a database client in sub folders (e.g. runtimes\win-x64\native\e_sqlite3.dll of
 # System.Data.SQLite) - only together with the assembly of the package
 Get-ChildItem $packageBin -Directory | ForEach-Object {
-    $owner = if ((Get-ChildItem $_.FullName -Recurse -Filter 'SQLite.Interop.dll')) { 'System.Data.SQLite.dll' } else { $null }
+    $owner = if ((Get-ChildItem $_.FullName -Recurse -Filter 'e_sqlite3.dll')) { 'System.Data.SQLite.dll' } else { $null }
 
     if ($owner -and (Get-AssemblyVersion (Join-Path $mojoBin $owner)) -ne (Get-AssemblyVersion (Join-Path $packageBin $owner))) {
         Write-Warning "  bin\$($_.Name): the site has another $owner, the native libraries are not copied"
