@@ -60,6 +60,12 @@ public class MojoPortalSearch(IServiceLocator serviceLocator) : ISearch, IHaveSe
     public IServiceLocator ServiceLocator { get; } = serviceLocator;
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Always true: there is no index that could be missing, false would force the index task to update all posts.
+    /// </remarks>
+    public bool IndexExists => true;
+
+    /// <inheritdoc />
     public void Optimize()
     {
         // no index
